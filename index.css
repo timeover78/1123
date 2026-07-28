@@ -1,0 +1,156 @@
+import React, { useState } from 'react';
+import { MascotInfo, MascotLevel } from '../types';
+import { soundManager } from '../utils/audio';
+import { Award, Sparkles, Heart } from 'lucide-react';
+
+interface MascotViewProps {
+  mascot: MascotInfo;
+  streak: number;
+  userName: string;
+  customName?: string;
+  soundEnabled: boolean;
+}
+
+export const MascotView: React.FC<MascotViewProps> = ({
+  mascot,
+  streak,
+  userName,
+  customName,
+  soundEnabled,
+}) => {
+  const [isWiggling, setIsWiggling] = useState(false);
+  const [clickCount, setClickCount] = useState(0);
+
+  // Determine mascot level based on streak
+  const currentLevelObj: MascotLevel =
+    [...mascot.levels].reverse().find((lvl) => streak >= lvl.requiredStreak) ||
+    mascot.levels[0];
+
+  // Next level calculation
+  const nextLevelObj = mascot.levels.find((lvl) => lvl.level === currentLevelObj.level + 1);
+  const daysNeededForNext = nextLevelObj
+    ? nextLevelObj.requiredStreak - streak
+    : 0;
+
+  const displayName = customName || mascot.name;
+
+  const handleMascotClick = () => {
+    soundManager.playPop(soundEnabled);
+    setIsWiggling(true);
+    setClickCount((prev) => prev + 1);
+    setTimeout(() => setIsWiggling(false), 600);
+  };
+
+  const quotes = [
+    currentLevelObj.quote,
+    `안녕 ${userName}! 오늘 아침도 최고로 빛나!`,
+    `나는 ${displayName}! 너의 하루를 응원할게!`,
+    `미션을 완수하면 스탬프를 쾅 찍어줄게!`,
+    `우와! 너와 함께 성장해서 정말 기뻐! 💖`,
+  ];
+
+  const currentQuote = quotes[clickCount % quotes.length];
+
+  return (
+    <div className="relative w-full max-w-4xl mx-auto mb-6 p-6 sm:p-8 rounded-[32px] sm:rounded-[40px] bg-white border border-indigo-50 shadow-2xl shadow-indigo-100/50 overflow-hidden">
+      {/* Background Decorative Gradient Light */}
+      <div className="absolute -top-16 -left-16 w-48 h-48 bg-indigo-50/60 rounded-full blur-2xl pointer-events-none" />
+      <div className="absolute -bottom-16 -right-16 w-52 h-52 bg-amber-50/60 rounded-full blur-2xl pointer-events-none" />
+
+      <div className="relative z-10 flex flex-col md:flex-row items-center justify-around gap-8">
+        {/* Mascot Avatar Container */}
+        <div className="flex flex-col items-center">
+          {/* Level Badge Pill */}
+          <div className="flex items-center gap-1.5 bg-indigo-50 px-4 py-1.5 rounded-full border border-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
+            <Award className="w-4 h-4 text-indigo-500" />
+            <span>Lv.{currentLevelObj.level} {currentLevelObj.title}</span>
+          </div>
+
+          {/* Interactive Mascot Circle */}
+          <div
+            onClick={handleMascotClick}
+            className={`relative group cursor-pointer select-none transition-all transform hover:scale-105 active:scale-95 ${
+              isWiggling ? 'animate-bounce' : 'hover:rotate-3'
+            }`}
+          >
+            {/* Mascot Circle */}
+            <div className="relative w-32 h-32 sm:w-36 sm:h-36 bg-gradient-to-br from-indigo-100 to-sky-200 rounded-full border-8 border-white shadow-xl flex items-center justify-center text-6xl sm:text-7xl overflow-hidden">
+              {currentLevelObj.badgeEmoji}
+              
+              {/* Extra level decorations */}
+              {currentLevelObj.level >= 3 && (
+                <Sparkles className="absolute top-2 right-2 w-6 h-6 text-yellow-400 animate-spin" />
+              )}
+              {currentLevelObj.level >= 4 && (
+                <span className="absolute top-1 text-2xl animate-pulse">👑</span>
+              )}
+            </div>
+
+            <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-slate-800 text-white font-bold text-xs px-3.5 py-1 rounded-full shadow-md flex items-center gap-1 whitespace-nowrap">
+              <Heart className="w-3 h-3 text-rose-400 fill-rose-400" />
+              <span>{displayName}</span>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-400 mt-4 font-semibold">
+            터치하여 응원 듣기 ✨
+          </p>
+        </div>
+
+        {/* Speech Bubble & Level Progress */}
+        <div className="flex-1 max-w-md w-full flex flex-col items-center md:items-start text-center md:text-left">
+          {/* Speech Bubble */}
+          <div className="relative bg-white border-2 border-slate-100 p-5 rounded-3xl shadow-lg w-full mb-5">
+            {/* Pointer for speech bubble */}
+            <div className="hidden md:block absolute -left-3 top-7 w-0 h-0 border-t-8 border-t-transparent border-r-12 border-r-slate-100 border-b-8 border-b-transparent" />
+            <div className="hidden md:block absolute -left-2 top-7.5 w-0 h-0 border-t-6 border-t-transparent border-r-10 border-r-white border-b-6 border-b-transparent" />
+
+            <div className="flex items-center gap-2 mb-1.5 text-xs font-bold text-indigo-600">
+              <Sparkles className="w-4 h-4 text-indigo-500" />
+              <span>{displayName}의 오늘의 한 마디</span>
+            </div>
+
+            <p className="text-base sm:text-lg font-bold text-slate-800 leading-snug">
+              "{currentQuote}"
+            </p>
+          </div>
+
+          {/* Level Progress Bar */}
+          <div className="w-full bg-slate-50/80 p-4 rounded-2xl border border-slate-100 shadow-xs">
+            <div className="flex justify-between items-center text-xs font-bold text-slate-700 mb-2">
+              <span>다음 성장 레벨까지</span>
+              {nextLevelObj ? (
+                <span className="text-indigo-600 font-bold">{daysNeededForNext}일 더 성공하기!</span>
+              ) : (
+                <span className="text-emerald-600 font-extrabold">최고 레벨 달성! 🎉</span>
+              )}
+            </div>
+
+            {/* Progress Track */}
+            <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+              <div
+                className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                style={{
+                  width: nextLevelObj
+                    ? `${Math.min(
+                        100,
+                        Math.max(
+                          10,
+                          ((streak - currentLevelObj.requiredStreak) /
+                            (nextLevelObj.requiredStreak - currentLevelObj.requiredStreak)) *
+                            100
+                        )
+                      )}%`
+                    : '100%',
+                }}
+              />
+            </div>
+            <p className="text-[11px] text-slate-400 mt-1.5 text-right font-medium">
+              현재 연속 성공: <strong className="text-slate-700">{streak}일째</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

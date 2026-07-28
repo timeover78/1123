@@ -1,0 +1,289 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  UserSettings,
+  StampRecord,
+  Mission,
+  PraiseResult,
+  MissionCategory,
+} from './types';
+import {
+  loadSettings,
+  saveSettings,
+  loadStamps,
+  addStampRecord,
+  calculateStreak,
+  getTodayString,
+  loadTodayMissionCache,
+  saveTodayMissionCache,
+  sendStampToGoogleSheet,
+} from './utils/storage';
+import { FALLBACK_MISSIONS, MASCOTS, DYNAMIC_PRAISES } from './data/fallbackMissions';
+import { Header } from './components/Header';
+import { MascotView } from './components/MascotView';
+import { MissionCard } from './components/MissionCard';
+import { StampBoard } from './components/StampBoard';
+import { CompletionModal } from './components/CompletionModal';
+import { SettingsModal } from './components/SettingsModal';
+import { DeployGuideModal } from './components/DeployGuideModal';
+import { HistoryLogModal } from './components/HistoryLogModal';
+import { soundManager } from './utils/audio';
+
+export default function App() {
+  const [settings, setSettings] = useState<UserSettings>(loadSettings);
+  const [stamps, setStamps] = useState<StampRecord[]>(loadStamps);
+  const [streak, setStreak] = useState<number>(() => calculateStreak(loadStamps()));
+  const [currentMission, setCurrentMission] = useState<Mission | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<MissionCategory>('all');
+  const [isLoadingMission, setIsLoadingMission] = useState<boolean>(false);
+  const [praiseData, setPraiseData] = useState<PraiseResult | null>(null);
+
+  // Modals
+  const [showCompletionModal, setShowCompletionModal] = useState<boolean>(false);
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [showDeployGuideModal, setShowDeployGuideModal] = useState<boolean>(false);
+  const [showHistoryModal, setShowHistoryModal] = useState<boolean>(false);
+
+  const todayStr = getTodayString();
+  const isTodayCompleted = stamps.some((s) => s.date === todayStr);
+
+  const selectedMascotObj =
+    MASCOTS.find((m) => m.id === settings.mascotId) || MASCOTS[0];
+
+  // Pick Fallback Mission helper
+  const getRandomFallbackMission = useCallback(
+    (cat: MissionCategory): Mission => {
+      let filtered = FALLBACK_MISSIONS;
+      if (cat === 'self') {
+        filtered = FALLBACK_MISSIONS.filter((m) => m.category === '자아존중감');
+      } else if (cat === 'school') {
+        filtered = FALLBACK_MISSIONS.filter((m) => m.category === '학교와친구');
+      } else if (cat === 'family') {
+        filtered = FALLBACK_MISSIONS.filter((m) => m.category === '가족과저녁');
+      } else if (cat === 'habit') {
+        filtered = FALLBACK_MISSIONS.filter((m) => m.category === '기분좋은습관');
+      } else if (cat === 'creative') {
+        filtered = FALLBACK_MISSIONS.filter((m) => m.category === '창의성재미');
+      }
+      if (filtered.length === 0) filtered = FALLBACK_MISSIONS;
+      const idx = Math.floor(Math.random() * filtered.length);
+      return { ...filtered[idx], isAiGenerated: false };
+    },
+    []
+  );
+
+  // Load/Generate Mission
+  const generateMission = useCallback(
+    async (cat: MissionCategory) => {
+      setIsLoadingMission(true);
+      try {
+        const response = await fetch('/api/gemini/mission', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            gradeLevel: settings.gradeLevel,
+            category: cat,
+            customKey: settings.apiKey,
+          }),
+        });
+
+        const data = await response.json();
+        if (data.success && data.mission) {
+          const newMission: Mission = {
+            id: `ai_${Date.now()}`,
+            title: data.mission.title,
+            description: data.mission.description,
+            category: data.mission.category || '자아존중감',
+            emoji: data.mission.emoji || '✨',
+            isAiGenerated: true,
+          };
+          setCurrentMission(newMission);
+          saveTodayMissionCache(newMission);
+        } else {
+          // Fallback if API fails or no API key configured
+          const fallback = getRandomFallbackMission(cat);
+          setCurrentMission(fallback);
+          saveTodayMissionCache(fallback);
+        }
+      } catch (e) {
+        // Fallback on network or server error
+        const fallback = getRandomFallbackMission(cat);
+        setCurrentMission(fallback);
+        saveTodayMissionCache(fallback);
+      } finally {
+        setIsLoadingMission(false);
+      }
+    },
+    [settings.gradeLevel, settings.apiKey, getRandomFallbackMission]
+  );
+
+  // Initial Load Effect
+  useEffect(() => {
+    const cached = loadTodayMissionCache();
+    if (cached && cached.date === todayStr && cached.mission) {
+      setCurrentMission(cached.mission);
+    } else {
+      generateMission('all');
+    }
+  }, [todayStr, generateMission]);
+
+  // Handle Category Select
+  const handleSelectCategory = (cat: MissionCategory) => {
+    setSelectedCategory(cat);
+    generateMission(cat);
+  };
+
+  // Handle Mission Completion trigger
+  const handleOpenCompletion = async () => {
+    if (!currentMission) return;
+
+    setShowCompletionModal(true);
+    soundManager.playFanfare(settings.soundEnabled);
+
+    // Attempt Gemini praise API call
+    try {
+      const response = await fetch('/api/gemini/praise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          missionTitle: currentMission.title,
+          streakDays: streak + 1,
+          mascotName: settings.customMascotName || selectedMascotObj.name,
+          customKey: settings.apiKey,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.success && data.praise) {
+        setPraiseData(data.praise);
+      } else {
+        const randPraise = DYNAMIC_PRAISES[Math.floor(Math.random() * DYNAMIC_PRAISES.length)];
+        setPraiseData(randPraise);
+      }
+    } catch (e) {
+      const randPraise = DYNAMIC_PRAISES[Math.floor(Math.random() * DYNAMIC_PRAISES.length)];
+      setPraiseData(randPraise);
+    }
+  };
+
+  // Handle Save Stamp Completion
+  const handleSaveCompletion = (note?: string, mood?: string) => {
+    if (!currentMission) return;
+    const { stamps: updatedStamps, streak: updatedStreak } = addStampRecord(
+      currentMission,
+      note,
+      mood
+    );
+    setStamps(updatedStamps);
+    setStreak(updatedStreak);
+
+    // Auto sync to Google Sheet if Web App URL is set
+    if (updatedStamps.length > 0) {
+      sendStampToGoogleSheet(updatedStamps[0], settings);
+    }
+  };
+
+  // Handle Save Settings
+  const handleSaveSettings = (newSettings: UserSettings) => {
+    setSettings(newSettings);
+    saveSettings(newSettings);
+  };
+
+  // Handle Reset Data
+  const handleResetData = () => {
+    localStorage.removeItem('kids_morning_mission_stamps_v1');
+    localStorage.removeItem('kids_morning_mission_today_v1');
+    setStamps([]);
+    setStreak(0);
+    generateMission('all');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FFFBF0] text-slate-800 px-4 sm:px-8 py-6 font-sans">
+      {/* Top Navigation Header */}
+      <Header
+        streak={streak}
+        mascotEmoji={selectedMascotObj.emoji}
+        onOpenSettings={() => setShowSettingsModal(true)}
+        onOpenDeployGuide={() => setShowDeployGuideModal(true)}
+        onOpenHistory={() => setShowHistoryModal(true)}
+      />
+
+      {/* Main App Canvas */}
+      <main className="max-w-4xl mx-auto space-y-6">
+        {/* Interactive Mascot Mascot Growth View */}
+        <MascotView
+          mascot={selectedMascotObj}
+          streak={streak}
+          userName={settings.userName}
+          customName={settings.customMascotName}
+          soundEnabled={settings.soundEnabled}
+        />
+
+        {/* Daily Mission Card */}
+        <MissionCard
+          mission={currentMission}
+          isLoading={isLoadingMission}
+          isTodayCompleted={isTodayCompleted}
+          selectedCategory={selectedCategory}
+          soundEnabled={settings.soundEnabled}
+          onSelectCategory={handleSelectCategory}
+          onGenerateNewMission={() => generateMission(selectedCategory)}
+          onCompleteMission={handleOpenCompletion}
+        />
+
+        {/* 30-Day Stamp Attendance Calendar */}
+        <StampBoard
+          stamps={stamps}
+          streak={streak}
+          mascotEmoji={selectedMascotObj.emoji}
+        />
+      </main>
+
+      {/* Completion Modal */}
+      {showCompletionModal && currentMission && (
+        <CompletionModal
+          mission={currentMission}
+          praise={praiseData}
+          mascot={selectedMascotObj}
+          streak={streak}
+          userName={settings.userName}
+          soundEnabled={settings.soundEnabled}
+          onSaveCompletion={handleSaveCompletion}
+          onClose={() => setShowCompletionModal(false)}
+        />
+      )}
+
+      {/* Settings Modal */}
+      {showSettingsModal && (
+        <SettingsModal
+          settings={settings}
+          onSaveSettings={handleSaveSettings}
+          onResetData={handleResetData}
+          onClose={() => setShowSettingsModal(false)}
+        />
+      )}
+
+      {/* Deploy Guide Modal */}
+      {showDeployGuideModal && (
+        <DeployGuideModal onClose={() => setShowDeployGuideModal(false)} />
+      )}
+
+      {/* History Log Modal */}
+      {showHistoryModal && (
+        <HistoryLogModal
+          stamps={stamps}
+          userName={settings.userName}
+          onClose={() => setShowHistoryModal(false)}
+        />
+      )}
+
+      {/* Footer */}
+      <footer className="max-w-4xl mx-auto text-center mt-12 pt-6 border-t border-amber-200/60 text-xs font-bold text-amber-800/70">
+        <p>☀️ 초등학생을 위한 매일 아침 AI 미션 & 자아존중감 쑥쑥 프로젝트</p>
+        <p className="text-[11px] font-normal text-amber-700/60 mt-1">
+          Powered by Google AI Studio (Gemini 3.6 Flash) & React
+        </p>
+      </footer>
+    </div>
+  );
+}

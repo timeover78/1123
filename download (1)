@@ -1,0 +1,149 @@
+import React, { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { Mission, PraiseResult, MascotInfo } from '../types';
+import { soundManager } from '../utils/audio';
+import { Sparkles, Trophy, Heart, CheckCircle } from 'lucide-react';
+
+interface CompletionModalProps {
+  mission: Mission;
+  praise: PraiseResult | null;
+  mascot: MascotInfo;
+  streak: number;
+  userName: string;
+  soundEnabled: boolean;
+  onSaveCompletion: (note?: string, mood?: string) => void;
+  onClose: () => void;
+}
+
+export const CompletionModal: React.FC<CompletionModalProps> = ({
+  mission,
+  praise,
+  mascot,
+  streak,
+  userName,
+  soundEnabled,
+  onSaveCompletion,
+  onClose,
+}) => {
+  const [selectedMood, setSelectedMood] = useState('🌟');
+  const [reflectionNote, setReflectionNote] = useState('');
+
+  const moods = ['😊', '🌟', '🥰', '🚀', '🎉', '💪'];
+
+  useEffect(() => {
+    // Launch Confetti explosion
+    soundManager.playFanfare(soundEnabled);
+
+    try {
+      confetti({
+        particleCount: 120,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ['#f59e0b', '#ec4899', '#3b82f6', '#10b981', '#8b5cf6'],
+      });
+    } catch (e) {
+      console.warn('Confetti error', e);
+    }
+  }, [soundEnabled]);
+
+  const handleStampSave = () => {
+    soundManager.playStamp(soundEnabled);
+    onSaveCompletion(reflectionNote, selectedMood);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-lg bg-white rounded-3xl border-4 border-amber-300 shadow-2xl p-6 sm:p-8 overflow-hidden max-h-[90vh] overflow-y-auto">
+        {/* Background Decorative Gradient */}
+        <div className="absolute -top-16 -left-16 w-48 h-48 bg-amber-200/50 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-orange-200/50 rounded-full blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col items-center text-center">
+          {/* Top Celebration Badge */}
+          <div className="flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 px-4 py-1.5 rounded-full font-black text-xs sm:text-sm shadow-md mb-4 animate-bounce">
+            <Trophy className="w-4 h-4 text-amber-900" />
+            <span>{praise?.badgeTitle || '오늘의 칭찬 왕'}</span>
+          </div>
+
+          {/* Mascot Joyful Expression */}
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-100 to-yellow-200 border-4 border-amber-300 flex items-center justify-center text-6xl shadow-xl mb-3 transform hover:scale-110 transition-transform">
+            {mission.emoji}
+          </div>
+
+          <h2 className="text-2xl sm:text-3xl font-black text-amber-950 mb-1">
+            축하해요, {userName}! 🎉
+          </h2>
+          <p className="text-sm font-bold text-amber-700/90 mb-6">
+            오늘 아침 미션을 훌륭하게 완성했어요! (연속 {streak}일째 성공)
+          </p>
+
+          {/* Praise & Fortune Card */}
+          <div className="w-full bg-amber-50/90 p-5 rounded-2xl border-2 border-amber-200 text-left mb-6 space-y-3">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-black text-amber-800 mb-1">
+                <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                <span>{mascot.name}의 폭풍 칭찬</span>
+              </div>
+              <p className="text-sm sm:text-base font-bold text-amber-950 leading-relaxed">
+                "{praise?.praiseMessage || '우와! 오늘도 아침 미션을 씩씩하게 완성했구나! 최고의 하루가 될 거야!'}"
+              </p>
+            </div>
+
+            <div className="pt-2 border-t border-amber-200/80">
+              <div className="flex items-center gap-1.5 text-xs font-black text-amber-800 mb-1">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>오늘의 행운 주문</span>
+              </div>
+              <p className="text-xs sm:text-sm font-extrabold text-amber-900">
+                🔮 {praise?.luckyFortune || '오늘 만나는 사람들에게 미소를 전해주면 배로 좋은 일이 찾아와요!'}
+              </p>
+            </div>
+          </div>
+
+          {/* Mood & Reflection Input */}
+          <div className="w-full text-left mb-6">
+            <label className="block text-xs font-extrabold text-amber-900 mb-2">
+              오늘 기분은 어때요? 마음에 드는 이모지를 골라보세요!
+            </label>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              {moods.map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setSelectedMood(m)}
+                  className={`w-10 h-10 rounded-xl text-2xl flex items-center justify-center transition-all ${
+                    selectedMood === m
+                      ? 'bg-amber-400 border-2 border-amber-600 scale-110 shadow-md'
+                      : 'bg-amber-100/60 hover:bg-amber-200 border border-amber-200'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+
+            <label className="block text-xs font-extrabold text-amber-900 mb-1.5">
+              오늘의 한 줄 기분 일기 (선택)
+            </label>
+            <input
+              type="text"
+              value={reflectionNote}
+              onChange={(e) => setReflectionNote(e.target.value)}
+              placeholder="예: 거울보고 웃으니 진짜 기분이 아주 좋아졌어요!"
+              className="w-full px-4 py-3 rounded-xl border-2 border-amber-200 focus:border-amber-500 focus:outline-none text-sm font-semibold text-amber-950 bg-amber-50/50"
+            />
+          </div>
+
+          {/* Save Stamp Button */}
+          <button
+            onClick={handleStampSave}
+            className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black text-lg shadow-xl border-2 border-amber-300 transition-all hover:scale-105 active:scale-95"
+          >
+            <CheckCircle className="w-6 h-6 text-yellow-200" />
+            <span>성공 스탬프 도장 쾅! 💮</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

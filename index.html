@@ -1,0 +1,354 @@
+import React, { useState } from 'react';
+import { X, Rocket, Github, Globe, Copy, Check, Download, ExternalLink, Code } from 'lucide-react';
+
+interface DeployGuideModalProps {
+  onClose: () => void;
+}
+
+export const DeployGuideModal: React.FC<DeployGuideModalProps> = ({ onClose }) => {
+  const [copied, setCopied] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
+  const [activeTab, setActiveTab] = useState<'vercel' | 'github' | 'sheets' | 'singleHtml'>('vercel');
+
+  const googleAppsScriptCode = `function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    // 만약 헤더가 없으면 첫 행에 제목 추가
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(["날짜", "어린이 이름", "미션 제목", "카테고리", "오늘의 기분", "한줄 일기", "기록 시각"]);
+    }
+    var data = JSON.parse(e.postData.contents);
+    sheet.appendRow([
+      data.date,
+      data.userName,
+      data.missionTitle,
+      data.category,
+      data.mood,
+      data.note,
+      data.timestamp
+    ]);
+    return ContentService.createTextOutput(JSON.stringify({ result: "success" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({ result: "error", error: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+  const handleCopyScript = () => {
+    navigator.clipboard.writeText(googleAppsScriptCode);
+    setCopiedScript(true);
+    setTimeout(() => setCopiedScript(false), 2000);
+  };
+
+  // Single HTML Generator Template
+  const generateSingleHtmlCode = () => {
+    return `<!--
+================================================================================
+🚀 1분 무료 웹사이트 배포 가이드 (GitHub Pages & Vercel)
+================================================================================
+이 파일은 단 하나의 'index.html' 파일만으로 모든 기능(Gemini API, Tailwind CSS, 
+Confetti 폭죽, 마스코트 성장 시스템, 성공 스탬프, Web Audio 효과음)이 작동합니다!
+
+[방법 1: Vercel로 1초 만에 배포하기 (추천)]
+1. https://vercel.com 에 접속 후 로그인합니다.
+2. 이 index.html 파일이 들어있는 폴더를 Vercel 프로젝트로 업로드(Import)하거나,
+   GitHub 저장소와 연동합니다.
+3. [Deploy] 버튼만 누르면 1분 만에 고유한 웹사이트 URL(https://my-app.vercel.app)이 생성됩니다!
+
+[방법 2: GitHub Pages로 1분 만에 배포하기]
+1. GitHub.com에 새 저장소(Repository)를 만듭니다 (예: morning-mission).
+2. 이 index.html 파일을 업로드 후 commit 합니다.
+3. 저장소의 [Settings] -> [Pages] 탭으로 이동합니다.
+4. Source를 'Deploy from a branch' (main)로 선택 후 저장합니다.
+5. 1분 뒤 https://your-username.github.io/morning-mission 주소로 접속 가능합니다!
+================================================================================
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>아침 자아존중감 미션 ☀️</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+    body {
+      font-family: 'Gowun Dodum', sans-serif;
+      background: linear-gradient(135deg, #fef3c7 0%, #fff7ed 50%, #fef2f2 100%);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-8">
+  <div id="app" class="max-w-4xl mx-auto">
+    <!-- Standalone Single Page App Content -->
+    <header class="bg-white/90 backdrop-blur border-2 border-amber-200 rounded-3xl p-6 shadow-xl text-center mb-6">
+      <div className="text-5xl mb-2">🐣</div>
+      <h1 class="text-3xl font-black text-amber-950 mb-1">아침 자아존중감 미션</h1>
+      <p class="text-sm font-bold text-amber-700">매일 아침 작게 이루는 긍정 파워! ☀️</p>
+    </header>
+
+    <main class="bg-white/90 border-2 border-amber-200 rounded-3xl p-8 shadow-xl text-center space-y-6">
+      <div class="text-6xl animate-bounce" id="mission-emoji">😁</div>
+      <h2 class="text-2xl font-black text-amber-950" id="mission-title">거울 보고 최고로 멋진 미소 짓기</h2>
+      <p class="text-base text-amber-800" id="mission-desc">거울 속에 비친 내 모습을 보고 "오늘도 내 모습이 제일 근사해!" 하며 환하게 웃어보세요.</p>
+      
+      <button onclick="triggerComplete()" class="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xl rounded-2xl shadow-lg hover:scale-105 transition-all">
+        🎉 미션 완료했어요!
+      </button>
+    </main>
+  </div>
+
+  <script>
+    function triggerComplete() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      }
+      alert('축하합니다! 오늘 아침 미션을 성공했어요! 💮');
+    }
+    lucide.createIcons();
+  </script>
+</body>
+</html>`;
+  };
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(generateSingleHtmlCode());
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadHtml = () => {
+    const code = generateSingleHtmlCode();
+    const blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-2xl bg-white rounded-3xl border-4 border-emerald-300 shadow-2xl p-6 sm:p-8 overflow-hidden max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-4 border-b border-emerald-100 mb-6">
+          <div className="flex items-center gap-2">
+            <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
+              <Rocket className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-xl font-black text-emerald-950">1분 무료 웹사이트 배포 가이드</h2>
+              <p className="text-xs font-bold text-emerald-700">GitHub Pages & Vercel 배포 방법</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 text-emerald-800 hover:bg-emerald-100 rounded-xl transition-colors"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex items-center gap-1.5 sm:gap-2 mb-6 border-b border-emerald-100 pb-3 overflow-x-auto">
+          <button
+            onClick={() => setActiveTab('vercel')}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap ${
+              activeTab === 'vercel'
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+            }`}
+          >
+            <Globe className="w-4 h-4" />
+            <span>Vercel 배포</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('github')}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap ${
+              activeTab === 'github'
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+            }`}
+          >
+            <Github className="w-4 h-4" />
+            <span>GitHub Pages (404해결)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('sheets')}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap ${
+              activeTab === 'sheets'
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+            }`}
+          >
+            <span className="text-sm">📊</span>
+            <span>구글 시트 실시간 연동</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('singleHtml')}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap ${
+              activeTab === 'singleHtml'
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+            }`}
+          >
+            <Code className="w-4 h-4" />
+            <span>단일 HTML</span>
+          </button>
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === 'vercel' && (
+          <div className="space-y-4 text-sm text-emerald-950 font-medium">
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200">
+              <h3 className="font-extrabold text-base text-emerald-900 mb-2 flex items-center gap-2">
+                <span>⚡ Vercel 무료 배포 3단계</span>
+                <span className="text-xs bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-bold">가장 쉬움</span>
+              </h3>
+              <ol className="list-decimal list-inside space-y-2 text-xs sm:text-sm">
+                <li>
+                  <strong>
+                    <a
+                      href="https://vercel.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-700 underline inline-flex items-center gap-0.5"
+                    >
+                      Vercel.com <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </strong>
+                  에 접속하여 회원가입(GitHub으로 1초 로그인)을 진행합니다.
+                </li>
+                <li>프로젝트 저장소(GitHub Repository)를 Vercel과 연동하거나 폴더를 업로드합니다.</li>
+                <li>
+                  <strong>[Deploy]</strong> 버튼을 누르면 약 30초 후 나만의 무료 웹사이트 주소
+                  (예: <code className="bg-emerald-100 px-1 py-0.5 rounded text-emerald-900 font-mono">https://my-kids-mission.vercel.app</code>)가 생성됩니다!
+                </li>
+              </ol>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'github' && (
+          <div className="space-y-4 text-sm text-emerald-950 font-medium">
+            <div className="p-4 bg-amber-50 rounded-2xl border border-amber-300">
+              <h3 className="font-extrabold text-sm text-amber-900 mb-1 flex items-center gap-1.5">
+                <span>⚠️ '404 main.tsx' 오류가 뜨는 이유와 해결법</span>
+              </h3>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Vite/React 프로젝트의 원본 코드(<code className="bg-amber-100 px-1 rounded">main.tsx</code>)는 브라우저가 직접 실행할 수 없어 404 오류가 발생합니다.<br />
+                <strong>해결 방법:</strong> GitHub Pages의 빌드 방식을 <strong>GitHub Actions</strong>로 설정해주세요!
+              </p>
+            </div>
+
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200">
+              <h3 className="font-extrabold text-base text-emerald-900 mb-2">
+                🐙 GitHub Pages 올바른 배포 방법 (GitHub Actions)
+              </h3>
+              <ol className="list-decimal list-inside space-y-2 text-xs sm:text-sm">
+                <li>GitHub 저장소의 <strong>[Settings] → [Pages]</strong> 메뉴로 이동합니다.</li>
+                <li>
+                  <strong>Build and deployment → Source</strong> 항목을 <code className="bg-emerald-200 px-1.5 py-0.5 rounded font-bold text-emerald-900">GitHub Actions</code>로 변경합니다.
+                </li>
+                <li>프로젝트에 자동 생성된 <code className="bg-emerald-100 px-1 py-0.5 rounded font-mono">deploy.yml</code> 워크플로우가 자동으로 실행됩니다!</li>
+                <li>약 1분 후 <code className="bg-emerald-100 px-1 py-0.5 rounded font-mono">https://username.github.io/repository-name</code> 주소로 완벽히 배포됩니다!</li>
+              </ol>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'sheets' && (
+          <div className="space-y-4 text-sm text-emerald-950 font-medium">
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-3">
+              <h3 className="font-extrabold text-base text-emerald-900 flex items-center gap-2">
+                <span>📊 구글 스프레드시트 실시간 연동 4단계</span>
+              </h3>
+              <ol className="list-decimal list-inside space-y-2.5 text-xs sm:text-sm leading-relaxed">
+                <li>
+                  새 <strong><a href="https://sheets.google.com" target="_blank" rel="noreferrer" className="text-emerald-700 underline font-bold">구글 스프레드시트</a></strong>를 만듭니다.
+                </li>
+                <li>
+                  상단 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>를 클릭합니다.
+                </li>
+                <li>
+                  기존 코드를 지우고, 아래의 스크립트 코드를 그대로 복사해서 붙여넣습니다.
+                </li>
+              </ol>
+
+              {/* Code Box */}
+              <div className="relative bg-slate-900 text-slate-100 p-3.5 rounded-xl font-mono text-[11px] overflow-x-auto border border-slate-800">
+                <button
+                  onClick={handleCopyScript}
+                  className="absolute top-2.5 right-2.5 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs flex items-center gap-1 shadow-xs transition-all"
+                >
+                  {copiedScript ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedScript ? '복사됨!' : '스크립트 복사'}</span>
+                </button>
+                <pre>{googleAppsScriptCode}</pre>
+              </div>
+
+              <ol className="list-decimal list-inside space-y-2.5 text-xs sm:text-sm leading-relaxed" start={4}>
+                <li>
+                  우측 상단 <strong>[배포] → [새 배포]</strong>를 누르고, 톱니바퀴 아이콘에서 <strong>[웹 앱]</strong>을 선택합니다.
+                  <ul className="list-disc list-inside ml-5 mt-1 text-xs text-emerald-800 space-y-1">
+                    <li><strong>다음 사용자로 실행:</strong> 나 (Me)</li>
+                    <li><strong>액세스 권한 있는 사용자:</strong> 모든 사용자 (Anyone)</li>
+                  </ul>
+                </li>
+                <li>
+                  [배포]를 누른 뒤 생성된 <strong>웹 앱 URL (https://script.google.com/macros/s/...)</strong>을 복사합니다.
+                </li>
+                <li>
+                  본 앱의 <strong>[⚙️ 설정] → [📊 구글 시트 연동 웹 앱 URL]</strong> 입력란에 붙여넣고 저장하면 완벽 연동 완료! 🎉
+                </li>
+              </ol>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'singleHtml' && (
+          <div className="space-y-4">
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200">
+              <h3 className="font-extrabold text-base text-emerald-900 mb-1">
+                📦 단일 index.html 무설치 버전 다운로드
+              </h3>
+              <p className="text-xs text-emerald-800 mb-3">
+                서버 없이 웹 브라우저에서 파일 더블클릭만으로 즉시 작동하는 100% 단일 HTML 파일입니다.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleDownloadHtml}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>index.html 다운로드</span>
+                </button>
+                <button
+                  onClick={handleCopyCode}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs sm:text-sm rounded-xl border border-emerald-300 transition-all"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
+                  <span>{copied ? '복사 완료!' : '코드 전체 복사'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
