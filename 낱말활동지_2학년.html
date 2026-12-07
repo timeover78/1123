@@ -78,7 +78,7 @@ h1 b{color:var(--num);font-size:27px;font-weight:900}
 
 <script>
 {
-  // 각 짝: [낱말, 뜻, 활동지에 미리 적힌 예시(없으면 ''), 교사용 예시 문장]
+  // 각 짝: [낱말, 뜻, (사용 안 함), 교사용 예시 문장]
   const pages = [
     [
       [["가르치다","알도록 알려 주다","선생님께서 우리에게 줄넘기를 가르쳐 주셨다.","선생님께서 우리에게 줄넘기를 가르쳐 주셨다."],
@@ -100,10 +100,10 @@ h1 b{color:var(--num);font-size:27px;font-weight:900}
 
   const pin = c => `<svg class="pin" viewBox="0 0 30 9" aria-hidden="true"><rect x="3" y="3" width="24" height="3" rx="1.5" fill="${c}"/><circle cx="4.5" cy="4.5" r="4" fill="${c}"/><circle cx="25.5" cy="4.5" r="4" fill="${c}"/></svg>`;
 
-  const row = ([w, mean, ex], i) => {
+  const row = ([w, mean], i) => {
     const cls = i % 2 ? 'm' : 'p';
     const pc = i % 2 ? 'var(--pinM)' : 'var(--pinP)';
-    const inside = ex ? `<div class="ex">${ex}</div>` : `<div class="line"></div><div class="line"></div>`;
+    const inside = `<div class="line"></div><div class="line"></div>`;
     return `<div class="row"><div class="card ${cls}">${w}<small>${mean}</small>${pin(pc)}</div><div class="box">${inside}</div></div>`;
   };
 
